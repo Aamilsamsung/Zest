@@ -106,6 +106,8 @@ function Tiles({items, type}) {
 function SearchPage({list, initial = ''}) {
   const [query, setQuery] = useState(initial);
   const [filter, setFilter] = useState('Songs');
+  const [pageCount, setPageCount] = useState(1);
+  useEffect(()=>setPageCount(1),[query,filter]);
   const term = query.trim();
   const state = useRequest(async signal => {
     if (!term) return [];
@@ -125,18 +127,19 @@ function SearchPage({list, initial = ''}) {
       }) || []).filter(album => album.is_album).map(albumFrom)];
     }
     const local = openTracks.filter(track => [track.title, track.artist, track.album, 'Bach'].join(' ').toLowerCase().includes(term.toLowerCase()));
-    const remote = await catalog('/tracks/search', params, signal).catch(error => {
+    const pages = await Promise.allSettled(Array.from({length:pageCount},(_,index)=>catalog('/tracks/search', {...params,offset:index*32}, signal)));
+    const remote = await Promise.resolve().then(()=>{if(pages[0].status==='rejected') throw pages[0].reason; return pages.filter(p=>p.status==='fulfilled').flatMap(p=>p.value || []);}).catch(error => {
       if (local.length) return [];
       throw error;
     });
     return [...local, ...tracksFrom(remote)];
-  }, [term, filter], 300);
+  }, [term, filter, pageCount], 300);
   return <>
     <h1 className="page-title">Search</h1>
     <label className="search-field"><Search size={21}/><input aria-label="Search catalog" type="search" maxLength={100} placeholder="Songs, artists, albums" value={query} onChange={event => setQuery(event.target.value)}/></label>
     <div className="pills">{['Songs', 'Artists', 'Albums'].map(name => <button aria-pressed={filter === name} key={name} onClick={() => setFilter(name)}>{name}</button>)}</div>
     {term ? <RequestView state={state}>{results => results.length
-      ? (filter === 'Songs' ? list(results) : <Tiles items={results} type={filter === 'Artists' ? 'artist' : 'album'}/>)
+      ? (filter === 'Songs' ? <>{list(results)}{results.length >= pageCount*32 && <button className="secondary-btn" onClick={()=>setPageCount(n=>n+1)}>Load more songs</button>}</> : <Tiles items={results} type={filter === 'Artists' ? 'artist' : 'album'}/>)
       : <Empty>No results for “{term}”.</Empty>}</RequestView>
       : <><h2>Browse by language</h2><div className="pills">{languages.map(language => <button key={language} onClick={() => setQuery(language)}>{language}</button>)}</div></>}
   </>;
@@ -515,7 +518,7 @@ function App() {
         try { initial = decodeURIComponent(id || ''); } catch { /* Keep invalid routes usable. */ }
         return <SearchPage key={id || 'search'} list={list} initial={initial}/>;
       }
-      case 'discover': return <><h1>Discover</h1><h2>Daily mix</h2>
+      case 'discover': return <><h1>Discover</h1><h2>Browse genres</h2><div className="pills">{['Pop','Rock','Hip-Hop','Rap','Electronic','Jazz','Classical','Ambient','Metal','Folk','Reggae','Blues','House','Techno','R&B','Country','World','Instrumental','Soundtrack','Dance'].map(genre=><a key={genre} href={'#/search/'+encodeURIComponent(genre)}>{genre}</a>)}</div><h2>Daily mix</h2>
         <p className="muted-copy">Based on your listening history, likes, followed artists and preferred genres.</p>
         <RequestView state={home}>{() => list(personal.slice(0, 9))}</RequestView>
         <h2>Browse by mood</h2>
