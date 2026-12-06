@@ -11,7 +11,7 @@
 | [Jamendo](https://devportal.jamendo.com/api_terms_of_use) | Independent Creative Commons catalog with per-track conditions. API use is free for noncommercial use and commercial licensing is separately quoted. | Evaluated. Rights and API terms would need review before any integration. |
 | [Spotify SDK](https://developer.spotify.com/documentation/web-playback-sdk/reference) | Mainstream catalog through Spotify's player with Spotify Premium authentication and platform use restrictions. | Incompatible with free anonymous full-length playback. |
 
-The exact current number of eligible public Audius tracks is dynamic. Audius supplies original artist/album metadata and artwork where present. Language shortcuts are keyword searches, and results vary for Hindi, Malayalam, Kannada, Tamil, English, Telugu and Punjabi. Major-label coverage and verified language tagging require a separate agreement or provider. Zest does not upload or mirror Audius audio or cache third-party audio. For infringement reports, Settings links to the Audius copyright process. An optional Zest rights contact can be set with `VITE_COPYRIGHT_EMAIL`.
+The exact current number of eligible public Audius tracks is dynamic. Audius supplies original artist/album metadata and artwork where present. Language shortcuts are keyword searches, and results vary for Hindi, Malayalam, Kannada, Tamil, English, Telugu and Punjabi. Major-label coverage and verified language tagging require a separate agreement or provider. Zest does not upload or mirror Audius audio or cache Audius audio. The CC0 recordings can be explicitly saved for offline playback. For infringement reports, Settings links to the Audius copyright process. An optional Zest rights contact can be set with `VITE_COPYRIGHT_EMAIL`.
 
 ## Run locally
 
@@ -35,7 +35,7 @@ Guest playback and device-only libraries work without configuration. To enable c
 - Set the public Supabase environment variables in the host's build settings. In Supabase Authentication → URL Configuration, use the production origin as Site URL and allow the exact production and local callback URLs at the site root.
 - For public email verification, configure a custom SMTP provider in Supabase. Its built-in sender is restricted to project team addresses. For Google, create an OAuth web client, register the Supabase callback URL with Google, configure the Google provider in Supabase, then set `VITE_GOOGLE_AUTH=true` and rebuild.
 - Add a public Audius key with `VITE_AUDIUS_API_KEY` if required by the provider or for your app's quota. The UI debounces requests and handles upstream throttling.
-- The service worker caches the application shell and hashed build assets. It leaves all external requests, including media, to the network.
+- The service worker caches the application shell and hashed build assets. Only explicit CC0 downloads are saved in a separate media cache. Audius streams always use the network.
 
 ## Features and limits
 
@@ -43,4 +43,4 @@ Guest playback and device-only libraries work without configuration. To enable c
 - Play, pause, seek, volume, speed, queue reorder and removal, auto-advance, three repeat modes, shuffle, position recovery, keyboard controls, Media Session where available, mini player and fullscreen Now Playing. Space toggles play. Alt + Left or Right selects the prior or next track away from form controls.
 - Guest playlists and likes use device storage. Signed-in accounts use Supabase row-level access policies. Public playlists are readable by anyone with the link. Owners can add collaborator profile IDs. Collaborators can update the song list with an optimistic concurrency check. Track moves also have keyboard-accessible arrow buttons. Cloud data reloads after signing in and when the browser tab regains focus. Simultaneous edits to the same preference category can overwrite each other.
 - History counts playback starts. Statistics display track starts, unique tracks, top artists and recent activity. History can be disabled and cleared, and account deletion removes the signed-in user's library and owned playlists.
-- Mobile lock-screen controls and continued playback are browser/OS dependent. Licensed synchronized lyrics, gapless/crossfade transitions, offline audio inside Zest, selectable audio quality and a mainstream rights-cleared catalog are pending. Subscription and payment development is deferred.
+- Mobile lock-screen controls and continued playback are browser/OS dependent. Licensed synchronized lyrics, gapless/crossfade transitions, offline Audius audio, selectable audio quality and a mainstream rights-cleared catalog are pending. Subscription and payment development is deferred.

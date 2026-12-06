@@ -60,6 +60,21 @@ try {
       await page.reload({waitUntil: 'domcontentloaded'});
       await page.getByRole('button', {name: first, exact: true}).waitFor();
       console.log(`${channel} ${width}×${height}: two full streams, seek, volume, repeat modes, shuffle, queue, navigation and playlist persistence passed`);
+      await page.getByRole('button', {name: first, exact: true}).click();
+      await page.getByRole('link', {name: 'Open Now Playing'}).click();
+      await now.getByRole('button', {name: 'Save for offline'}).click();
+      await now.getByRole('button', {name: 'Remove offline copy'}).waitFor({timeout: 35000});
+      await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+      await page.context().setOffline(true);
+      await page.reload({waitUntil: 'domcontentloaded'});
+      await nav.getByRole('link', {name: 'Library', exact: true}).click();
+      await page.getByRole('button', {name: first, exact: true}).click();
+      await page.waitForFunction(() => {
+        const audio = document.querySelector('audio');
+        return !audio.paused && audio.currentTime > 0.4 && audio.currentSrc.includes('/offline-audio/');
+      }, {}, {timeout: 18000});
+      await page.context().setOffline(false);
+      console.log(`${channel} ${width}×${height}: offline shell and cached full recording passed`);
     }
     assert.deepEqual(errors, [], 'No uncaught page errors');
     console.log(`${channel} ${width}×${height}: responsive layout, routing and live catalog search passed`);

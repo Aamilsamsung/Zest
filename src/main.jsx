@@ -9,6 +9,7 @@ import {albumFrom, artistFrom, catalog, formatSeconds, languages, moods, openTra
 import {backend} from './storage';
 import {usePlayer} from './player';
 import {useLibrary} from './library';
+import {changeDownload, savedRecordings} from './offline';
 import './styles.css';
 
 const navigation = [
@@ -205,9 +206,22 @@ function Volume({player}) {
   </>;
 }
 
-function NowPlaying({player}) {
+function NowPlaying({player, downloads, refreshDownloads}) {
+  const [busy, setBusy] = useState(false);
   const frame = useRef(null);
   if (!player.current) return <><h1>Now playing</h1><Empty>Select a track to start listening.</Empty></>;
+  const download = downloads.some(item => item.id === player.current.id);
+  async function saveRecording() {
+    setBusy(true);
+    try {
+      await changeDownload(player.current.id, !download);
+      await refreshDownloads();
+    } catch (error) {
+      player.setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return <section className="now-page" ref={frame}>
     <Artwork src={player.current.image} className="now-cover"/>
     <h1>{player.current.title}</h1><a href={`#/artist/${player.current.artistId}`}>{player.current.artist}</a>
@@ -223,7 +237,11 @@ function NowPlaying({player}) {
         result.catch(() => player.setError('Fullscreen is unavailable in this browser.'));
       }}/>}
     </div>
-    <div className="pills"><a href="#/queue">Queue</a><a href={mediaLink(player.current.link)} target="_blank" rel="noreferrer">{player.current.license ? 'Recording and CC0 license ↗' : 'Track on Audius ↗'}</a></div>
+    <div className="pills"><a href="#/queue">Queue</a>
+      {player.current.license && 'caches' in window && <button onClick={saveRecording} disabled={busy}>
+        {busy ? 'Working…' : download ? 'Remove offline copy' : 'Save for offline'}
+      </button>}
+      <a href={mediaLink(player.current.link)} target="_blank" rel="noreferrer">{player.current.license ? 'Recording and CC0 license ↗' : 'Track on Audius ↗'}</a></div>
   </section>;
 }
 
@@ -451,7 +469,12 @@ function App() {
   const [queueOpen, setQueueOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
   const library = useLibrary();
-  const player = usePlayer(library.listen);
+  const [downloads, setDownloads] = useState([]);
+  async function refreshDownloads() {
+    setDownloads(await savedRecordings());
+  }
+  const player = usePlayer(library.listen, downloads);
+  useEffect(() => { refreshDownloads().catch(() => {}); }, []);
   const home = useRequest(async signal => tracksFrom(await catalog('/tracks/trending', {limit: 36}, signal)), []);
   const [mood, setMood] = useState('');
   const moodTracks = useRequest(async signal => mood ? tracksFrom(await catalog('/tracks/search', {query: mood, mood, limit: 24}, signal)) : [], [mood], 300);
@@ -504,6 +527,7 @@ function App() {
         {library.data.playlists.length ? <Tiles items={library.data.playlists.map(item => ({
           id: item.id, title: item.name, subtitle: `${item.tracks.length} tracks`, image: item.artwork,
         }))} type="playlist"/> : <Empty>Create a playlist to keep your favourite tracks together.</Empty>}
+        <h2>Offline recordings</h2>{downloads.length ? list(downloads) : <Empty>Save a CC0 recording from Now Playing to listen offline.</Empty>}
         <h2>Followed artists</h2>{library.data.artists.length ? <Tiles items={library.data.artists} type="artist"/> : <Empty>Follow artists to find them here.</Empty>}
         <h2>Saved albums</h2>{library.data.albums.length ? <Tiles items={library.data.albums} type="album"/> : <Empty>Save albums to find them here.</Empty>}
       </>;
@@ -515,7 +539,7 @@ function App() {
       case 'history': return <History data={library.data} list={list}/>;
       case 'stats': return <Stats data={library.data}/>;
       case 'queue': return <Queue player={player}/>;
-      case 'now': return <NowPlaying player={player}/>;
+      case 'now': return <NowPlaying player={player} downloads={downloads} refreshDownloads={refreshDownloads}/>;
       case 'profile': return <Profile key={library.user?.id || 'guest'} library={library}/>;
       case 'settings': return <Preferences library={library}/>;
       case 'login': return <Auth user={library.user}/>;

@@ -1,8 +1,13 @@
 import {useEffect, useRef, useState} from 'react';
 import {sourceFor} from './catalog';
+import {offlinePath} from './offline';
 import {read, write} from './storage';
 
-export function usePlayer(onListen) {
+export function usePlayer(onListen, downloads) {
+  function mediaSource(track) {
+    return navigator.serviceWorker?.controller && downloads.some(item => item.id === track.id)
+      ? offlinePath(track.id) : sourceFor(track);
+  }
   const [restored] = useState(() => read('zest.player.v2', {}));
   const [current, setCurrent] = useState(restored.track || null);
   const [queue, setQueue] = useState(restored.queue || []);
@@ -30,7 +35,7 @@ export function usePlayer(onListen) {
     const persist = () => write('zest.player.v2', saved.current);
     const timer = setInterval(persist, 1500);
     window.addEventListener('pagehide', persist);
-    if (restored.track) audio.current.src = sourceFor(restored.track);
+    if (restored.track) audio.current.src = mediaSource(restored.track);
     return () => {
       clearInterval(timer);
       window.removeEventListener('pagehide', persist);
@@ -66,7 +71,7 @@ export function usePlayer(onListen) {
       setQueue([...new Map(context.map(item => [item.id, item])).values()]);
       if (active.current?.id !== track.id) played.current = [];
     }
-    if (active.current?.id === track.id && !audio.current.error) {
+    if (active.current?.id === track.id && !audio.current.error && audio.current.getAttribute("src") === mediaSource(track)) {
       if (context && !audio.current.paused) seek(0);
       start();
       return;
@@ -79,14 +84,18 @@ export function usePlayer(onListen) {
     setTime(0);
     setLength(0);
     setLoading(true);
-    audio.current.src = sourceFor(track);
+    audio.current.src = mediaSource(track);
     start();
   }
 
   function toggle() {
     if (!current) return;
     if (!audio.current.paused) audio.current.pause();
-    else if (audio.current.error) play(current);
+    else if (audio.current.getAttribute('src') !== mediaSource(current)) {
+      pendingSeek.current = audio.current.currentTime || time;
+      audio.current.src = mediaSource(current);
+      start();
+    } else if (audio.current.error) play(current);
     else start();
   }
 
