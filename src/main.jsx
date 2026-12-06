@@ -569,10 +569,10 @@ function App() {
       <IconButton label="Close queue" icon={X} onClick={() => setQueueOpen(false)}/><Queue player={player}/>
     </aside>}
     <div className="player" aria-label="Music player">
-      <a className="now-playing" href="#/now" aria-label="Open Now Playing"><Artwork src={current?.image}/>
+      <div className="player-track"><a className="now-playing" href="#/now" aria-label="Open Now Playing"><Artwork src={current?.image}/>
         <span className="playing-copy"><strong>{current?.title || 'Nothing playing'}</strong><span>{player.loading ? 'Buffering…' : current?.artist || 'Choose a track'}</span></span>
       </a>
-      {current && <IconButton className="player-like" label="Toggle current song like" icon={Heart} active={library.data.liked.some(item=>item.id===current.id)} onClick={()=>library.toggle("liked",current)}/>}
+      {current && <IconButton className="player-like" label="Toggle current song like" icon={Heart} active={library.data.liked.some(item=>item.id===current.id)} onClick={()=>library.toggle("liked",current)}/>}</div>
       <div className="player-center"><Controls player={player} compact/><Seek player={player}/></div>
       <div className="player-right"><IconButton label="Toggle Now Playing panel" icon={Music2} active={nowOpen} onClick={()=>{setNowOpen(!nowOpen);setQueueOpen(false);}}/><a className="icon-button" href="#/now" aria-label="Full player"><Maximize size={18}/></a><IconButton label="Toggle queue panel" icon={ListMusic} aria-pressed={queueOpen} onClick={() => setQueueOpen(!queueOpen)}/><Volume player={player}/></div>
     </div>
