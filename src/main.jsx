@@ -145,7 +145,7 @@ function SearchPage({list, initial = ''}) {
   </>;
 }
 
-function CatalogDetail({id, kind, list, library}) {
+function CatalogDetail({id, kind, list, library, player}) {
   const state = useRequest(async signal => {
     if (kind === 'artist' && id === openArtist.id) return {item: openArtist, tracks: openTracks};
     if (kind === 'album' && id === openAlbum.id) return {item: openAlbum, tracks: openTracks};
@@ -166,7 +166,7 @@ function CatalogDetail({id, kind, list, library}) {
         {library.data[category].some(saved => saved.id === id) ? (kind === 'artist' ? 'Unfollow' : 'Remove album') : (kind === 'artist' ? 'Follow artist' : 'Save album')}
       </button>
     </div></div>
-    <h2>Tracks</h2>{list(tracks)}
+    <div className="album-actions"><button className="player-play" aria-label="Play album or artist" disabled={!tracks.length} onClick={()=>player.play(tracks[0],tracks)}><Play fill="currentColor"/></button><IconButton label="Shuffle collection" icon={Shuffle} active={player.shuffle} onClick={()=>player.setShuffle(!player.shuffle)}/></div><div className="album-track-header"><span>#</span><span>Title</span><span>Duration</span></div>{list(tracks)}
   </>}</RequestView>;
 }
 
@@ -470,8 +470,8 @@ function App() {
   const active = page || 'home';
   const [menu, setMenu] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
-  const [nowOpen, setNowOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [nowOpen, setNowOpen] = useState(true);
+  const [collapsed, setCollapsed] = useState(true);
   const [globalSearch, setGlobalSearch] = useState('');
   const [dialog, setDialog] = useState(null);
   const library = useLibrary();
@@ -538,7 +538,7 @@ function App() {
       </>;
       case 'playlist': return <PlaylistPage id={id} player={player} library={library} list={list}/>;
       case 'artist':
-      case 'album': return <CatalogDetail id={id} kind={active} list={list} library={library}/>;
+      case 'album': return <CatalogDetail id={id} kind={active} list={list} library={library} player={player}/>;
       case 'liked': return <><h1>Liked songs</h1>{list(library.data.liked)}</>;
       case 'recent': return <History data={library.data} list={list} recent/>;
       case 'history': return <History data={library.data} list={list}/>;
@@ -553,7 +553,7 @@ function App() {
   }
 
   const current = player.current;
-  return <div className={`app ${collapsed ? "library-collapsed" : ""}`}>
+  return <div className={`app ${collapsed ? "library-collapsed" : ""} ${nowOpen && !queueOpen ? "with-now-side" : ""}`}>
     <aside className={`sidebar ${menu ? 'sidebar-open' : ''}`}>
       <a href="#/" className="brand"><span className="brand-glyph"><AudioLines size={22}/></span>zest<span className="period">.</span></a>
       <IconButton className="mobile-close" label="Close navigation" icon={X} onClick={() => setMenu(false)}/>
@@ -572,12 +572,12 @@ function App() {
       <a className="profile-button" href={library.user ? '#/profile' : '#/login'}><UserRound size={17}/><span>{library.user ? library.data.name || 'Profile' : backend ? 'Log in' : 'Account'}</span></a></div></header>
       <div className="content">{main()}</div>
     </main>
-    {nowOpen && !queueOpen && <aside className="queue-panel now-side" aria-label="Now Playing panel"><IconButton label="Close Now Playing" icon={X} onClick={()=>setNowOpen(false)}/><NowPlaying player={player} downloads={downloads} refreshDownloads={refreshDownloads}/></aside>}
+    {nowOpen && !queueOpen && <aside className="queue-panel now-side" aria-label="Now Playing panel"><IconButton label="Close Now Playing" icon={X} onClick={()=>setNowOpen(false)}/>{current ? <section className="side-track"><h3>{current.album || "Now playing"}</h3><Artwork src={current.image}/><h2>{current.title}</h2><p>{current.artist}</p><a className="subtle-link" href={current.albumId ? `#/album/${current.albumId}` : `#/artist/${current.artistId}`}>Explore release or artist</a><a className="subtle-link" href={current.link} target="_blank" rel="noreferrer">Original recording ↗</a></section> : <Empty>Choose a song to start listening.</Empty>}</aside>}
     {queueOpen && <aside className="queue-panel queue-open" aria-label="Queue panel">
       <IconButton label="Close queue" icon={X} onClick={() => setQueueOpen(false)}/><Queue player={player}/>
     </aside>}
     <div className="player" aria-label="Music player">
-      <div className="player-track"><a className="now-playing" href="#/now" aria-label="Open Now Playing"><Artwork src={current?.image}/>
+      <div className="player-track"><a className="now-playing" href="#/now" onClick={event=>{event.preventDefault();setNowOpen(!nowOpen);setQueueOpen(false);}} aria-label="Open Now Playing"><Artwork src={current?.image}/>
         <span className="playing-copy"><strong>{current?.title || 'Nothing playing'}</strong><span>{player.loading ? 'Buffering…' : current?.artist || 'Choose a track'}</span></span>
       </a>
       {current && <IconButton className="player-like" label="Toggle current song like" icon={Heart} active={library.data.liked.some(item=>item.id===current.id)} onClick={()=>library.toggle("liked",current)}/>}</div>
