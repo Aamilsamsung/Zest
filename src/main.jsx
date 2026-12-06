@@ -468,6 +468,7 @@ function App() {
   const [menu, setMenu] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [nowOpen, setNowOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [dialog, setDialog] = useState(null);
   const library = useLibrary();
@@ -544,7 +545,7 @@ function App() {
   }
 
   const current = player.current;
-  return <div className="app">
+  return <div className={`app ${collapsed ? "library-collapsed" : ""}`}>
     <aside className={`sidebar ${menu ? 'sidebar-open' : ''}`}>
       <a href="#/" className="brand"><span className="brand-glyph"><AudioLines size={22}/></span>zest<span className="period">.</span></a>
       <IconButton className="mobile-close" label="Close navigation" icon={X} onClick={() => setMenu(false)}/>
@@ -552,8 +553,8 @@ function App() {
       <div className="sidebar-line"/>
       <nav aria-label="Your music">{nav(secondary)}</nav>
       <div className="sidebar-line"/>
-      <div className="library-heading">Playlists <IconButton label="Create playlist" icon={Plus} onClick={() => setDialog({})}/></div>
-      {library.data.playlists.slice(0, 8).map(item => <a className="library-link" key={item.id} href={`#/playlist/${item.id}`}><Music2 size={16}/><span className="truncate">{item.name}</span></a>)}
+      <div className="library-heading"><button className="icon-button collapse-library" aria-label="Toggle library width" aria-pressed={collapsed} onClick={()=>setCollapsed(!collapsed)}><Library size={19}/></button><span>Playlists</span> <IconButton label="Create playlist" icon={Plus} onClick={() => setDialog({})}/></div>
+      {library.data.playlists.slice(0, 8).map(item => <a className="library-link" key={item.id} href={`#/playlist/${item.id}`}><Artwork src={item.artwork || item.tracks[0]?.image}/><span className="truncate">{item.name}</span></a>)}
     </aside>
     <main className="main-panel">
       <header className="topbar"><div className="top-left">
@@ -571,6 +572,7 @@ function App() {
       <a className="now-playing" href="#/now" aria-label="Open Now Playing"><Artwork src={current?.image}/>
         <span className="playing-copy"><strong>{current?.title || 'Nothing playing'}</strong><span>{player.loading ? 'Buffering…' : current?.artist || 'Choose a track'}</span></span>
       </a>
+      {current && <IconButton className="player-like" label="Toggle current song like" icon={Heart} active={library.data.liked.some(item=>item.id===current.id)} onClick={()=>library.toggle("liked",current)}/>}
       <div className="player-center"><Controls player={player} compact/><Seek player={player}/></div>
       <div className="player-right"><IconButton label="Toggle Now Playing panel" icon={Music2} active={nowOpen} onClick={()=>{setNowOpen(!nowOpen);setQueueOpen(false);}}/><a className="icon-button" href="#/now" aria-label="Full player"><Maximize size={18}/></a><IconButton label="Toggle queue panel" icon={ListMusic} aria-pressed={queueOpen} onClick={() => setQueueOpen(!queueOpen)}/><Volume player={player}/></div>
     </div>
