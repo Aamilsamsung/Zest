@@ -478,7 +478,12 @@ function App() {
   }
   const player = usePlayer(library.listen, downloads);
   useEffect(() => { refreshDownloads().catch(() => {}); }, []);
-  const home = useRequest(async signal => tracksFrom(await catalog('/tracks/trending', {limit: 36}, signal)), []);
+  const home = useRequest(async signal => {
+    const batches = await Promise.allSettled([catalog('/tracks/trending', {limit: 50}, signal), ...['Pop','Rock','Hip-Hop/Rap','Electronic','Jazz'].map(genre => catalog('/tracks/trending', {genre, limit: 20}, signal))]);
+    const available = batches.filter(batch => batch.status === 'fulfilled');
+    if (!available.length) throw batches[0].reason;
+    return tracksFrom(available.flatMap(batch => batch.value || []));
+  }, []);
   const [mood, setMood] = useState('');
   const moodTracks = useRequest(async signal => mood ? tracksFrom(await catalog('/tracks/search', {query: mood, mood, limit: 24}, signal)) : [], [mood], 300);
   const personal = useMemo(() => recommend([...(home.data || []), ...openTracks], library.data.liked, library.data.history,
@@ -500,7 +505,7 @@ function App() {
         <div className="pills home-filters"><a href="#/">All</a><a href="#/discover">Music</a><a href="#/library">Your library</a></div>
         <RequestView state={home}>{tracks => <>
           <div className="quick-grid">{tracks.slice(0,8).map(track => <button key={track.id} onClick={()=>player.play(track,tracks)}><Artwork src={track.image}/><strong>{track.title}</strong><Play size={18}/></button>)}</div>
-          {[['Made for you',personal.slice(0,8)],['Popular right now',tracks.slice(8,24)],['Discover more',tracks.slice(24)]].map(([title,items])=><section key={title}><div className="section-title"><h2>{title}</h2><a className="subtle-link" href="#/discover">Show all</a></div><div className="music-shelf">{items.map(track=><button className="music-card" key={track.id} onClick={()=>player.play(track,items)}><span className="cover-wrap"><Artwork src={track.image}/><span className="hover-play"><Play fill="currentColor" size={20}/></span></span><strong>{track.title}</strong><small>{track.artist}</small></button>)}</div></section>)}
+          {[['Made for you',personal.slice(0,8)], ...(library.data.history.length ? [['Jump back in',[...new Map(library.data.history.map(event=>[event.track.id,event.track])).values()].slice(0,12)]] : []),['Popular right now',tracks.slice(8,24)],['Discover more',tracks.slice(24,48)], ...['Pop','Rock','Hip-Hop/Rap','Electronic','Jazz'].map(genre=>[genre,tracks.filter(track=>track.genre===genre).slice(0,20)]).filter(([,items])=>items.length)].map(([title,items])=><section key={title}><div className="section-title"><h2>{title}</h2><a className="subtle-link" href="#/discover">Show all</a></div><div className="music-shelf">{items.map(track=><button className="music-card" key={track.id} onClick={()=>player.play(track,items)}><span className="cover-wrap"><Artwork src={track.image}/><span className="hover-play"><Play fill="currentColor" size={20}/></span></span><strong>{track.title}</strong><small>{track.artist}</small></button>)}</div></section>)}
         </>}</RequestView>
         <div className="section-title"><h2>Open recordings</h2><a className="subtle-link" href="#/album/openbach">View album</a></div>{list(openTracks)}
         <footer className="site-footer"><span>Audius and Wikimedia Commons</span><a href="#/settings">Copyright and privacy</a></footer>
