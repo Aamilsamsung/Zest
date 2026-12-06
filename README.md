@@ -25,6 +25,8 @@ npm run build
 npm run preview
 ```
 
+GitHub Pages production uses the tracked workflow and repository Actions variables named as in `.env.example`. The workflow builds using the Pages base path, deploys and runs Chrome and Edge smoke tests.
+
 Guest playback and device-only libraries work without configuration. To enable cloud accounts, copy `.env.example` to `.env.local`, apply the SQL migration in `supabase/migrations/` to a dedicated Supabase project, and fill in the project URL and client publishable key. Keep service-role keys, OAuth secrets and SMTP credentials on the provider dashboards. Guest and signed-in libraries have independent data.
 
 ## Deploy
