@@ -80,7 +80,7 @@ function TrackList({tracks, player, library, add, extra, empty = 'No tracks here
     {tracks.map((track, index) => {
       const liked = library.data.liked.some(item => item.id === track.id);
       return <div className={`song-row ${player.current?.id === track.id ? 'song-active' : ''}`} key={track.eventId || track.id}>
-        <span className="song-index">{index + 1}</span>
+        <span className="song-index">{player.current?.id === track.id && player.playing ? <span className="equalizer"><i/><i/><i/></span> : index + 1}</span>
         <Artwork src={track.image}/>
         <div className="song-meta">
           <button className="song-title" onClick={() => player.play(track, tracks)}>{track.title}</button>
@@ -467,6 +467,8 @@ function App() {
   const active = page || 'home';
   const [menu, setMenu] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [nowOpen, setNowOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
   const [dialog, setDialog] = useState(null);
   const library = useLibrary();
   const [downloads, setDownloads] = useState([]);
@@ -494,18 +496,12 @@ function App() {
   function main() {
     switch (active) {
       case 'home': return <>
-        <div className="welcome"><h1>Your music. <em>No interruptions.</em></h1></div>
-        <RequestView state={home}>{tracks => tracks.length ? <>
-          <section className="feature">
-            <div><span className="overline">Trending on Audius</span><h2>{tracks[0].title}</h2><p>{tracks[0].artist}</p>
-              <button className="primary-btn" onClick={() => player.play(tracks[0], tracks)}><Play size={17} fill="currentColor"/> Play trending</button></div>
-            <Artwork src={tracks[0].image} className="feature-cover"/>
-          </section>
-          <div className="section-title"><h2>Popular right now</h2><a className="subtle-link" href="#/discover">Discover more <ArrowRight size={16}/></a></div>
-          {list(tracks.slice(0, 12))}
-        </> : <Empty>No Audius tracks are available right now.</Empty>}</RequestView>
-        <div className="section-title"><h2>Open recordings</h2><a className="subtle-link" href="#/album/openbach">View album <ArrowRight size={16}/></a></div>
-        {list(openTracks)}
+        <div className="pills home-filters"><a href="#/">All</a><a href="#/discover">Music</a><a href="#/library">Your library</a></div>
+        <RequestView state={home}>{tracks => <>
+          <div className="quick-grid">{tracks.slice(0,8).map(track => <button key={track.id} onClick={()=>player.play(track,tracks)}><Artwork src={track.image}/><strong>{track.title}</strong><Play size={18}/></button>)}</div>
+          {[['Made for you',personal.slice(0,8)],['Popular right now',tracks.slice(8,24)],['Discover more',tracks.slice(24)]].map(([title,items])=><section key={title}><div className="section-title"><h2>{title}</h2><a className="subtle-link" href="#/discover">Show all</a></div><div className="music-shelf">{items.map(track=><button className="music-card" key={track.id} onClick={()=>player.play(track,items)}><span className="cover-wrap"><Artwork src={track.image}/><span className="hover-play"><Play fill="currentColor" size={20}/></span></span><strong>{track.title}</strong><small>{track.artist}</small></button>)}</div></section>)}
+        </>}</RequestView>
+        <div className="section-title"><h2>Open recordings</h2><a className="subtle-link" href="#/album/openbach">View album</a></div>{list(openTracks)}
         <footer className="site-footer"><span>Audius and Wikimedia Commons</span><a href="#/settings">Copyright and privacy</a></footer>
       </>;
       case 'search': {
@@ -562,11 +558,12 @@ function App() {
     <main className="main-panel">
       <header className="topbar"><div className="top-left">
         <IconButton className="mobile-menu" label="Open navigation" icon={Menu} onClick={() => setMenu(true)}/>
-        {active !== 'home' && <IconButton label="Go back" icon={ArrowLeft} onClick={() => history.length > 1 ? history.back() : (location.hash = '/')}/>}
+        <IconButton label="Go back" icon={ArrowLeft} onClick={() => history.back()}/><IconButton label="Go forward" icon={ArrowRight} onClick={() => history.forward()}/><a className="icon-button" aria-label="Home" href="#/"><Home size={22}/></a><form className="global-search" onSubmit={event=>{event.preventDefault();location.hash='/search/'+encodeURIComponent(globalSearch.trim());}}><Search size={20}/><input aria-label="Global search" placeholder="What do you want to play?" value={globalSearch} onChange={event=>setGlobalSearch(event.target.value)}/></form>
       </div><div className="top-right"><a className="subtle-link" href="#/queue"><ListMusic size={17}/> Queue</a>
       <a className="profile-button" href={library.user ? '#/profile' : '#/login'}><UserRound size={17}/><span>{library.user ? library.data.name || 'Profile' : backend ? 'Log in' : 'Account'}</span></a></div></header>
       <div className="content">{main()}</div>
     </main>
+    {nowOpen && !queueOpen && <aside className="queue-panel now-side" aria-label="Now Playing panel"><IconButton label="Close Now Playing" icon={X} onClick={()=>setNowOpen(false)}/><NowPlaying player={player} downloads={downloads} refreshDownloads={refreshDownloads}/></aside>}
     {queueOpen && <aside className="queue-panel queue-open" aria-label="Queue panel">
       <IconButton label="Close queue" icon={X} onClick={() => setQueueOpen(false)}/><Queue player={player}/>
     </aside>}
@@ -575,7 +572,7 @@ function App() {
         <span className="playing-copy"><strong>{current?.title || 'Nothing playing'}</strong><span>{player.loading ? 'Buffering…' : current?.artist || 'Choose a track'}</span></span>
       </a>
       <div className="player-center"><Controls player={player} compact/><Seek player={player}/></div>
-      <div className="player-right"><IconButton label="Toggle queue panel" icon={ListMusic} aria-pressed={queueOpen} onClick={() => setQueueOpen(!queueOpen)}/><Volume player={player}/></div>
+      <div className="player-right"><IconButton label="Toggle Now Playing panel" icon={Music2} active={nowOpen} onClick={()=>{setNowOpen(!nowOpen);setQueueOpen(false);}}/><a className="icon-button" href="#/now" aria-label="Full player"><Maximize size={18}/></a><IconButton label="Toggle queue panel" icon={ListMusic} aria-pressed={queueOpen} onClick={() => setQueueOpen(!queueOpen)}/><Volume player={player}/></div>
     </div>
     <nav className="mobile-nav" aria-label="Mobile navigation">{nav(navigation)}</nav>
     {(player.error || library.error) && <div className="toast" role="alert">{player.error || library.error}
