@@ -1,67 +1,44 @@
-# Zest 🎧
+# Zest
 
-**Your music. No interruptions.**
+**Your music. No interruptions.** An independent music web app with guest listening, a persistent player and optional cloud accounts. All features are free.
 
-Zest is an independent, responsive, ad-free music app prototype with a dark / lime identity. This first release provides real HTML audio playback using third-party demo clips; it **does not** contain Spotify's catalog, licensed commercial tracks, an account service, payment processing, or production-ready licensing controls.
+## Music sources
 
-## Features in the prototype
+| Provider | Availability | Decision |
+| --- | --- | --- |
+| [Audius API](https://docs.audius.co/developers/api/stream-url/) | Independent releases across many genres. Use the public API and official full-length stream endpoint. The standard free key plan lists 10 requests/sec and 500,000 requests/month. | Main discovery source. Zest filters gated, unlisted, unavailable and preview items, and leaves delivery and access enforcement to Audius. |
+| [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg) | Three full-length public-domain piano recordings by Kimiko Ishizaka, composed by J. S. Bach. | Independent open recordings shelf and searchable artist/album. Each track links to its recording and CC0 dedication. |
+| [Jamendo](https://devportal.jamendo.com/api_terms_of_use) | Independent Creative Commons catalog with per-track conditions. API use is free for noncommercial use and commercial licensing is separately quoted. | Evaluated. Rights and API terms would need review before any integration. |
+| [Spotify SDK](https://developer.spotify.com/documentation/web-playback-sdk/reference) | Mainstream catalog through Spotify's player with Spotify Premium authentication and platform use restrictions. | Incompatible with free anonymous full-length playback. |
 
-- Responsive desktop and mobile layout
-- Browse curated demo mixes and search demo tracks
-- Actual audio playback, seek, volume, mute, next/previous, shuffle and repeat
-- Persistent queue and “Up next” panel
-- Liked songs and custom playlists stored locally in the browser
-- Playback errors and empty states
+The exact current number of eligible public Audius tracks is dynamic. Audius supplies original artist/album metadata and artwork where present. Language shortcuts are keyword searches, and results vary for Hindi, Malayalam, Kannada, Tamil, English, Telugu and Punjabi. Major-label coverage and verified language tagging require a separate agreement or provider. Zest does not upload or mirror Audius audio or cache third-party audio. For infringement reports, Settings links to the Audius copyright process. An optional Zest rights contact can be set with `VITE_COPYRIGHT_EMAIL`.
 
-## Start locally
+## Run locally
 
-Requires Node.js 20.19+ (or 22.12+) and npm.
+Use Node.js 22+ and npm.
 
-```bash
-npm install
+```sh
+npm ci
+npm test
 npm run dev
-```
-
-Open the URL printed by Vite.
-
-```bash
 npm run build
 npm run preview
-npm test
 ```
+
+Guest playback and device-only libraries work without configuration. To enable cloud accounts, copy `.env.example` to `.env.local`, apply the SQL migration in `supabase/migrations/` to a dedicated Supabase project, and fill in the project URL and client publishable key. Keep service-role keys, OAuth secrets and SMTP credentials on the provider dashboards. Guest and signed-in libraries have independent data.
 
 ## Deploy
 
-For Cloudflare Pages or Vercel static hosting, use:
-- Build command: `npm run build`
-- Output directory: `dist`
+- Build with `npm ci && npm run build`; publish `dist` on a static HTTPS host at the domain root. Vercel and Cloudflare Pages can use their Vite presets. Render uses the same command and publish directory.
+- Set the public Supabase environment variables in the host's build settings. In Supabase Authentication → URL Configuration, use the production origin as Site URL and allow the exact production and local callback URLs at the site root.
+- For public email verification, configure a custom SMTP provider in Supabase. Its built-in sender is restricted to project team addresses. For Google, create an OAuth web client, register the Supabase callback URL with Google, configure the Google provider in Supabase, then set `VITE_GOOGLE_AUTH=true` and rebuild.
+- Add a public Audius key with `VITE_AUDIUS_API_KEY` if required by the provider or for your app's quota. The UI debounces requests and handles upstream throttling.
+- The service worker caches the application shell and hashed build assets. It leaves all external requests, including media, to the network.
 
-No server or secrets are required for the demo.
+## Features and limits
 
-## Music rights and production release
-
-The sample tracks in `src/catalog.js` link to externally hosted SoundHelix demo MP3s. Validate the provider's current terms, playback permission and bandwidth requirements before any public deployment. Demo titles, album names, moods and images are illustrative and are not an assertion of artist ownership.
-
-**Do not scrape or redistribute Spotify's catalog or bypass YouTube/Spotify advertisements.** A public catalog requires direct artist permissions, an appropriate rights-cleared distribution partner, or music licensing covering masters, compositions, territory, downloads, lyrics, and any subscription uses. Sample audio/image URLs should be replaced with assets you have permission to use.
-
-Before a real public launch, implement server-side identity, durable playlist storage, artist upload authorization / rights verification, moderation and takedown workflows, rate limiting, security auditing, privacy policies, accessible controls, accurate play counts, royalty reporting, and legal compliance. Offline downloads, lyrics, cross-device sync and premium features also require their own implementation and rights.
-
-## Architecture
-
-- React + Vite for a lightweight client app
-- Lucide icons
-- Native HTMLAudioElement for licensed audio
-- `localStorage` for local demo collections
-- No paid APIs or vendor lock-in for the initial prototype
-
-## Roadmap
-
-1. Replace demo catalog with approved music and normalized metadata
-2. Add Supabase Auth and Postgres for real profiles/playlists
-3. Implement backend streaming with signed URLs and authorized hosting
-4. Add search indexing and personalized recommendations
-5. Add subscription entitlements and payment webhooks **after** catalog licensing is resolved
-
-## Branding
-
-Zest is a working name. Perform trademark/domain clearance before commercial launch.
+- Songs, artists and albums are searchable. Discover uses genre, artist and mood overlap with local or cloud preferences, likes, recent plays and time of day. It needs no paid AI.
+- Play, pause, seek, volume, speed, queue reorder and removal, auto-advance, three repeat modes, shuffle, position recovery, keyboard controls, Media Session where available, mini player and fullscreen Now Playing. Space toggles play. Alt + Left or Right selects the prior or next track away from form controls.
+- Guest playlists and likes use device storage. Signed-in accounts use Supabase row-level access policies. Public playlists are readable by anyone with the link. Owners can add collaborator profile IDs. Collaborators can update the song list with an optimistic concurrency check. Track moves also have keyboard-accessible arrow buttons. Cloud data reloads after signing in and when the browser tab regains focus. Simultaneous edits to the same preference category can overwrite each other.
+- History counts playback starts. Statistics display track starts, unique tracks, top artists and recent activity. History can be disabled and cleared, and account deletion removes the signed-in user's library and owned playlists.
+- Mobile lock-screen controls and continued playback are browser/OS dependent. Licensed synchronized lyrics, gapless/crossfade transitions, offline audio inside Zest, selectable audio quality and a mainstream rights-cleared catalog are pending. Subscription and payment development is deferred.
