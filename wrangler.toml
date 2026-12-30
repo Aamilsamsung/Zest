@@ -1,0 +1,10 @@
+name = "zest-music"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./public"
+[vars]
+AUDIO_BASE_URL = "https://audio.YOUR_DOMAIN"
+[[d1_databases]]
+binding = "DB"
+database_name = "zest-music-db"
+database_id = "YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"

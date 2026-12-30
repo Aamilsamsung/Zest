@@ -1,0 +1,14 @@
+name = "zest-ingest-scheduler"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+[triggers]
+crons = ["*/10 * * * *"]
+[vars]
+INGESTOR_URL = "https://YOUR_FLY_APP.fly.dev"
+AUDIO_BASE_URL = "https://audio.YOUR_DOMAIN"
+[[d1_databases]]
+binding = "DB"
+database_name = "zest-music-db"
+database_id = "YOUR_D1_DATABASE_ID"
+migrations_dir = "../migrations"

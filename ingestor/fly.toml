@@ -1,0 +1,32 @@
+app = "YOUR_FLY_APP"
+primary_region = "bom"
+kill_signal = "SIGTERM"
+kill_timeout = 60
+[build]
+dockerfile = "Dockerfile"
+[env]
+MAX_CONCURRENT_JOBS = "5"
+MAX_FILE_SIZE_MB = "250"
+JOB_TIMEOUT_SECONDS = "420"
+[http_service]
+internal_port = 8080
+force_https = true
+auto_stop_machines = "stop"
+auto_start_machines = true
+min_machines_running = 0
+[http_service.concurrency]
+type = "requests"
+soft_limit = 5
+hard_limit = 10
+[http_service.http_options]
+idle_timeout = 600
+[[http_service.checks]]
+interval = "30s"
+timeout = "5s"
+grace_period = "30s"
+method = "GET"
+path = "/health"
+[[vm]]
+cpu_kind = "shared"
+cpus = 4
+memory = "4096mb"

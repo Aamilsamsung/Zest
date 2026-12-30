@@ -1,0 +1,1 @@
+{"rules":[{"allowed":{"origins":["https://zest-music.pages.dev"],"methods":["GET","HEAD"],"headers":["Range","If-Range"]},"exposeHeaders":["Accept-Ranges","Content-Range","Content-Length","Content-Type","ETag"],"maxAgeSeconds":3600}]}
